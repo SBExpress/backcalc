@@ -225,6 +225,12 @@
             padding: 18px 28px 0;
         }
 
+        .settings-note {
+            font-size: .82rem;
+            color: var(--text-2);
+            padding: 6px 28px 0;
+        }
+
         .settings-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -739,41 +745,62 @@
         e('path', {d: 'M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.892 3.433-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52l-.094-.319zm-2.633.283c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.291-.16c.764-.415 1.6.42 1.184 1.185l-.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.291c.415.764-.42 1.6-1.185 1.184l-.291-.159a1.873 1.873 0 0 0-2.693 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.692-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.291A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.474l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.115l.094-.319z'})
     );
 
-    function BackCalc() {
-        const [targetPrice, setTargetPrice]   = useState('');
-        const [laborSplit,  setLaborSplit]     = useState(50);
-        const [laborRate,   setLaborRate]      = useState('');
-        const [laborOH,     setLaborOH]        = useState('');
-        const [laborProfit, setLaborProfit]    = useState('');
-        const [materialAdj, setMaterialAdj]    = useState('');
-        const [materialOH,  setMaterialOH]     = useState('');
-        const [materialProfit, setMaterialProfit] = useState('');
-        const [materialTax, setMaterialTax]    = useState('');
-        const [includeTax,  setIncludeTax]     = useState(true);
-        const [taxBasis,    setTaxBasis]       = useState('raw');
-        const [showSettings,setShowSettings]   = useState(false);
-        const [darkMode,    setDarkMode]       = useState(false);
+    const SETTINGS_KEY = 'backCalcSettings';
 
-        // Load persisted settings
-        useEffect(() => {
-            const saved = localStorage.getItem('backCalcSettings');
-            if (saved) {
-                try {
-                    const s = JSON.parse(saved);
-                    if (s.laborRate)    setLaborRate(s.laborRate);
-                    if (s.laborOH)      setLaborOH(s.laborOH);
-                    if (s.laborProfit)  setLaborProfit(s.laborProfit);
-                    if (s.materialAdj)  setMaterialAdj(s.materialAdj);
-                    if (s.materialOH)   setMaterialOH(s.materialOH);
-                    if (s.materialProfit) setMaterialProfit(s.materialProfit);
-                    if (s.materialTax)  setMaterialTax(s.materialTax);
-                    if (s.taxBasis)     setTaxBasis(s.taxBasis);
-                    if (s.laborSplit !== undefined) setLaborSplit(s.laborSplit);
-                    if (s.includeTax !== undefined) setIncludeTax(s.includeTax);
-                    if (s.darkMode   !== undefined) setDarkMode(s.darkMode);
-                } catch(e) {}
-            }
-        }, []);
+    // Used for any setting that has no saved default
+    const BLANK_DEFAULTS = {
+        laborRate: '', laborOH: '', laborProfit: '',
+        materialAdj: '', materialOH: '', materialProfit: '', materialTax: '',
+        taxBasis: 'raw', laborSplit: 50, includeTax: true, darkMode: false,
+    };
+
+    const loadDefaults = () => {
+        try {
+            return {...BLANK_DEFAULTS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY))};
+        } catch(e) {
+            return {...BLANK_DEFAULTS};
+        }
+    };
+
+    function BackCalc() {
+        // Saved defaults. Only the Settings panel's Save and Reset buttons change these.
+        const [defaults, setDefaults] = useState(loadDefaults);
+        // Unsaved edits in the open Settings panel
+        const [draft, setDraft] = useState(defaults);
+
+        // Calculator values start from the defaults and last for this session only
+        const [targetPrice, setTargetPrice]   = useState('');
+        const [laborSplit,  setLaborSplit]     = useState(defaults.laborSplit);
+        const [laborRate,   setLaborRate]      = useState(defaults.laborRate);
+        const [laborOH,     setLaborOH]        = useState(defaults.laborOH);
+        const [laborProfit, setLaborProfit]    = useState(defaults.laborProfit);
+        const [materialAdj, setMaterialAdj]    = useState(defaults.materialAdj);
+        const [materialOH,  setMaterialOH]     = useState(defaults.materialOH);
+        const [materialProfit, setMaterialProfit] = useState(defaults.materialProfit);
+        const [materialTax, setMaterialTax]    = useState(defaults.materialTax);
+        const [includeTax,  setIncludeTax]     = useState(defaults.includeTax);
+        const [taxBasis,    setTaxBasis]       = useState(defaults.taxBasis);
+        const [showSettings,setShowSettings]   = useState(false);
+        const [darkMode,    setDarkMode]       = useState(defaults.darkMode);
+
+        // Copies the given settings into the calculator
+        const applyToSession = (values) => {
+            const setters = {
+                laborRate: setLaborRate, laborOH: setLaborOH, laborProfit: setLaborProfit,
+                materialAdj: setMaterialAdj, materialOH: setMaterialOH,
+                materialProfit: setMaterialProfit, materialTax: setMaterialTax,
+                taxBasis: setTaxBasis, laborSplit: setLaborSplit,
+                includeTax: setIncludeTax, darkMode: setDarkMode,
+            };
+            Object.keys(values).forEach(k => setters[k] && setters[k](values[k]));
+        };
+
+        const editDraft = (key, value) => setDraft(d => ({...d, [key]: value}));
+
+        const toggleSettings = () => {
+            setDraft(defaults);
+            setShowSettings(!showSettings);
+        };
 
         // Sync dark mode to body class
         useEffect(() => {
@@ -861,22 +888,22 @@
         const results = calculate();
 
         const handleSave = () => {
-            localStorage.setItem('backCalcSettings', JSON.stringify({
-                laborRate, laborOH, laborProfit,
-                materialAdj, materialOH, materialProfit, materialTax,
-                taxBasis, laborSplit, includeTax, darkMode,
-            }));
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(draft));
+            // Apply only the defaults that changed, so other adjustments to this job stay
+            const changed = {};
+            Object.keys(draft).forEach(k => { if (draft[k] !== defaults[k]) changed[k] = draft[k]; });
+            applyToSession(changed);
+            setDefaults(draft);
             setShowSettings(false);
         };
 
         const handleReset = () => {
             if (!window.confirm('Clear all saved settings?')) return;
-            localStorage.removeItem('backCalcSettings');
-            setLaborRate(''); setLaborOH(''); setLaborProfit('');
-            setMaterialAdj(''); setMaterialOH(''); setMaterialProfit('');
-            setMaterialTax(''); setTaxBasis('raw');
-            setLaborSplit(50); setIncludeTax(true);
-            setTargetPrice(''); setDarkMode(false);
+            localStorage.removeItem(SETTINGS_KEY);
+            setDefaults(BLANK_DEFAULTS);
+            setDraft(BLANK_DEFAULTS);
+            applyToSession(BLANK_DEFAULTS);
+            setTargetPrice('');
         };
 
         const adjustSplit = (d) => setLaborSplit(v => Math.max(0, Math.min(100, v + d)));
@@ -903,7 +930,7 @@
                     'Dark'
                 ),
                 e('div', {className: 'toolbar-sep'}),
-                e('button', {className: 'settings-btn', onClick: () => setShowSettings(s => !s)},
+                e('button', {className: 'settings-btn', onClick: toggleSettings},
                     e(IconGear),
                     ' ',
                     showSettings ? 'Close' : 'Settings'
@@ -912,22 +939,37 @@
             e('div', {className: 'main'},
                 showSettings && e('div', {className: 'card settings-card'},
                     e('div', {className: 'settings-title'}, 'Default Settings'),
+                    e('p', {className: 'settings-note'}, 'BackCalc starts with these values. Changes you make in the calculator are for this session only.'),
                     e('div', {className: 'settings-grid'},
-                        e('div', {className: 'setting-field'}, e('label', null, 'Labor Rate ($/hr)'), e('input', {type: 'number', value: laborRate, onChange: ev => setLaborRate(ev.target.value), placeholder: ''})),
-                        e('div', {className: 'setting-field'}, e('label', null, 'Labor Overhead %'), e('input', {type: 'number', value: laborOH, onChange: ev => setLaborOH(ev.target.value), placeholder: ''})),
-                        e('div', {className: 'setting-field'}, e('label', null, 'Labor Profit %'), e('input', {type: 'number', value: laborProfit, onChange: ev => setLaborProfit(ev.target.value), placeholder: ''})),
-                        e('div', {className: 'setting-field'}, e('label', null, 'Material Adjustment %'), e('input', {type: 'number', value: materialAdj, onChange: ev => setMaterialAdj(ev.target.value), placeholder: ''})),
-                        e('div', {className: 'setting-field'}, e('label', null, 'Material Overhead %'), e('input', {type: 'number', value: materialOH, onChange: ev => setMaterialOH(ev.target.value), placeholder: ''})),
-                        e('div', {className: 'setting-field'}, e('label', null, 'Material Profit %'), e('input', {type: 'number', value: materialProfit, onChange: ev => setMaterialProfit(ev.target.value), placeholder: ''})),
-                        e('div', {className: 'setting-field'}, e('label', null, 'Material Tax %'), e('input', {type: 'number', value: materialTax, onChange: ev => setMaterialTax(ev.target.value), placeholder: '', disabled: !includeTax})),
+                        e('div', {className: 'setting-field'}, e('label', null, 'Labor Rate ($/hr)'), e('input', {type: 'number', value: draft.laborRate, onChange: ev => editDraft('laborRate', ev.target.value), placeholder: ''})),
+                        e('div', {className: 'setting-field'}, e('label', null, 'Labor Overhead %'), e('input', {type: 'number', value: draft.laborOH, onChange: ev => editDraft('laborOH', ev.target.value), placeholder: ''})),
+                        e('div', {className: 'setting-field'}, e('label', null, 'Labor Profit %'), e('input', {type: 'number', value: draft.laborProfit, onChange: ev => editDraft('laborProfit', ev.target.value), placeholder: ''})),
+                        e('div', {className: 'setting-field'}, e('label', null, 'Material Adjustment %'), e('input', {type: 'number', value: draft.materialAdj, onChange: ev => editDraft('materialAdj', ev.target.value), placeholder: ''})),
+                        e('div', {className: 'setting-field'}, e('label', null, 'Material Overhead %'), e('input', {type: 'number', value: draft.materialOH, onChange: ev => editDraft('materialOH', ev.target.value), placeholder: ''})),
+                        e('div', {className: 'setting-field'}, e('label', null, 'Material Profit %'), e('input', {type: 'number', value: draft.materialProfit, onChange: ev => editDraft('materialProfit', ev.target.value), placeholder: ''})),
+                        e('div', {className: 'setting-field'}, e('label', null, 'Material Tax %'), e('input', {type: 'number', value: draft.materialTax, onChange: ev => editDraft('materialTax', ev.target.value), placeholder: '', disabled: !draft.includeTax})),
                         e('div', {className: 'setting-field'},
                             e('label', null, 'Tax Basis'),
-                            e('select', {value: taxBasis, onChange: ev => setTaxBasis(ev.target.value), disabled: !includeTax},
+                            e('select', {value: draft.taxBasis, onChange: ev => editDraft('taxBasis', ev.target.value), disabled: !draft.includeTax},
                                 e('option', {value: 'raw'}, 'Tax on raw + adjustment'),
                                 e('option', {value: 'full'}, 'Tax on full subtotal')
                             )
                         ),
-                        e('div', {className: 'setting-field'}, e('label', null, 'Default Labor Split %'), e('input', {type: 'number', min: '0', max: '100', value: laborSplit, onChange: ev => setLaborSplit(Math.max(0, Math.min(100, parseFloat(ev.target.value)||0)))}))
+                        e('div', {className: 'setting-field'}, e('label', null, 'Default Labor Split %'), e('input', {type: 'number', min: '0', max: '100', value: draft.laborSplit, onChange: ev => editDraft('laborSplit', Math.max(0, Math.min(100, parseFloat(ev.target.value)||0)))})),
+                        e('div', {className: 'setting-field'},
+                            e('label', null, 'Include Material Tax'),
+                            e('select', {value: draft.includeTax ? 'yes' : 'no', onChange: ev => editDraft('includeTax', ev.target.value === 'yes')},
+                                e('option', {value: 'yes'}, 'Yes'),
+                                e('option', {value: 'no'}, 'No')
+                            )
+                        ),
+                        e('div', {className: 'setting-field'},
+                            e('label', null, 'Dark Mode'),
+                            e('select', {value: draft.darkMode ? 'yes' : 'no', onChange: ev => editDraft('darkMode', ev.target.value === 'yes')},
+                                e('option', {value: 'yes'}, 'On'),
+                                e('option', {value: 'no'}, 'Off')
+                            )
+                        )
                     ),
                     e('div', {className: 'settings-actions'},
                         e('button', {className: 'btn btn-primary', onClick: handleSave}, 'Save & Close'),
@@ -971,6 +1013,13 @@
                                             'Tax %'
                                         ),
                                         e('input', {type: 'number', value: materialTax, onChange: ev => setMaterialTax(ev.target.value), placeholder: '', disabled: !includeTax})
+                                    ),
+                                    e('div', {className: 'field'},
+                                        e('label', null, 'Tax Basis'),
+                                        e('select', {value: taxBasis, onChange: ev => setTaxBasis(ev.target.value), disabled: !includeTax},
+                                            e('option', {value: 'raw'}, 'Tax on raw + adjustment'),
+                                            e('option', {value: 'full'}, 'Tax on full subtotal')
+                                        )
                                     )
                                 )
                             ),
